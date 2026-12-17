@@ -1,0 +1,45 @@
+{
+	"schemaVersion": 1,
+	"id": "stowaway",
+	"version": "${version}",
+	"name": "Stowaway",
+	"description": "Press one key to stow items from your inventory into nearby chests, barrels and shulker boxes that already contain the same item.\n\nPress G (rebindable) near your storage. Your hotbar, armor and held item are left alone. Type /stowaway help in chat for more.\n\nInstall on the server too for multiplayer.",
+	"authors": [
+		"marso16"
+	],
+	"contact": {
+		"homepage": "https://github.com/marso16/stowaway#readme",
+		"sources": "https://github.com/marso16/stowaway",
+		"issues": "https://github.com/marso16/stowaway/issues"
+	},
+	"license": "GPL-3.0-only",
+	"icon": "assets/stowaway/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.marso16.stowaway.Stowaway"
+		],
+		"client": [
+			"dev.marso16.stowaway.client.StowawayClient"
+		],
+		"modmenu": [
+			"dev.marso16.stowaway.config.ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	},
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.github_releases": "https://github.com/marso16/stowaway/releases"
+			}
+		}
+	}
+}

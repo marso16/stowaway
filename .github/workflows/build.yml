@@ -1,0 +1,108 @@
+name: stowaway
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and release, e.g. v1.0.0'
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+
+jobs:
+  build-stowaway:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Check tag matches mod_version
+        if: env.TAG != ''
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match mod_version=$version in gradle.properties"
+            exit 1
+          fi
+
+      - name: Build
+        run: ./gradlew build
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: stowaway
+          path: build/libs/
+
+  release-stowaway:
+    needs: build-stowaway
+    if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # Modrinth upload is skipped until both of these are set in the repo settings:
+      #   Secrets and variables -> Actions -> Secrets:   MODRINTH_TOKEN (a Modrinth personal access token)
+      #   Secrets and variables -> Actions -> Variables: MODRINTH_ID    (the project ID from Modrinth)
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      MODRINTH_ID: ${{ vars.MODRINTH_ID }}
+    steps:
+      - name: Download the jar from the build job
+        uses: actions/download-artifact@v8
+        with:
+          name: stowaway
+          path: libs
+
+      - name: Create or update the GitHub Release
+        run: |
+          jar=$(ls libs/*.jar | grep -v -- '-sources.jar$')
+          echo "Releasing $jar for $TAG"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$jar" --clobber
+          else
+            gh release create "$TAG" "$jar" --title "Stowaway ${TAG#v}" --generate-notes --verify-tag
+          fi
+
+      - name: Prepare Modrinth changelog
+        if: env.MODRINTH_TOKEN != '' && env.MODRINTH_ID != ''
+        run: |
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"   # v1.4.1 -> 1.4.1
+          {
+            gh release view "$TAG" --json body --jq .body
+            echo
+            echo "Full release notes: https://github.com/$GH_REPO/releases/tag/$TAG"
+          } > changelog.md
+
+      - name: Upload to Modrinth
+        if: env.MODRINTH_TOKEN != '' && env.MODRINTH_ID != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ env.MODRINTH_ID }}
+          modrinth-token: ${{ env.MODRINTH_TOKEN }}
+          files: libs/!(*-sources).jar
+          name: Stowaway ${{ env.VERSION }}
+          version: ${{ env.VERSION }}
+          version-type: release
+          changelog-file: changelog.md
+          loaders: fabric
+          game-versions: 26.4
+          dependencies: |
+            fabric-api(required)
+            modmenu(optional)
