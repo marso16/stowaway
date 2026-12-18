@@ -5,6 +5,8 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
+import java.util.TreeSet;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -17,7 +19,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Client settings, stored in {@code config/stowaway.json}. Sent to the server with each
- * stow request; the server enforces its own limits (e.g. maximum range).
+ * request; the server enforces its own limits (see {@link ServerConfig}).
  */
 public final class StowawayConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -30,13 +32,30 @@ public final class StowawayConfig {
 	public boolean chests = true;
 	public boolean barrels = true;
 	public boolean shulkerBoxes = true;
+	/** Your ender chest counts as one more container (when one is in range). */
+	public boolean enderChest = true;
+	/** Also stow into containers holding similar items (any log with logs, any ore with ores...). */
+	public boolean similarItems = false;
 	/** Show particle trails to the containers that received items. */
 	public boolean particles = true;
+	/** Holding the stow key outlines the containers that would receive items; stow on release. */
+	public boolean previewOnHold = true;
+	/** Show the "Stow here" button next to chest, barrel and shulker box screens. */
+	public boolean stowHereButton = true;
+	/** Player inventory slots Stowaway never moves (0-8 hotbar, 9-35 main inventory). */
+	public Set<Integer> lockedSlots = new TreeSet<>();
 	/** Whether the one-time "how to use" chat tip has been shown. */
 	public boolean welcomeShown = false;
 
-	public StowRequestPayload toRequest() {
-		return new StowRequestPayload(range, includeHotbar, chests, barrels, shulkerBoxes);
+	public StowRequestPayload toRequest(int mode) {
+		int flags = (includeHotbar ? StowRequestPayload.HOTBAR : 0)
+				| (chests ? StowRequestPayload.CHESTS : 0)
+				| (barrels ? StowRequestPayload.BARRELS : 0)
+				| (shulkerBoxes ? StowRequestPayload.SHULKER_BOXES : 0)
+				| (enderChest ? StowRequestPayload.ENDER_CHEST : 0)
+				| (similarItems ? StowRequestPayload.SIMILAR_ITEMS : 0);
+		return new StowRequestPayload(mode, range, flags,
+				lockedSlots.stream().limit(StowRequestPayload.MAX_LOCKED).toList());
 	}
 
 	public static StowawayConfig load() {
@@ -45,6 +64,8 @@ public final class StowawayConfig {
 				StowawayConfig config = GSON.fromJson(reader, StowawayConfig.class);
 				if (config != null) {
 					config.range = Math.clamp(config.range, 1, Stower.MAX_RANGE);
+					// Settings files from older versions don't have the newer fields.
+					config.lockedSlots = config.lockedSlots == null ? new TreeSet<>() : new TreeSet<>(config.lockedSlots);
 					return config;
 				}
 			} catch (IOException | JsonParseException e) {

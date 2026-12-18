@@ -3,7 +3,7 @@
 	"id": "stowaway",
 	"version": "${version}",
 	"name": "Stowaway",
-	"description": "Press one key to stow items from your inventory into nearby chests, barrels and shulker boxes that already contain the same item.\n\nPress G (rebindable) near your storage. Your hotbar, armor and held item are left alone. Type /stowaway help in chat for more.\n\nInstall on the server too for multiplayer.",
+	"description": "Press one key to stow items from your inventory into nearby chests, barrels, shulker boxes and your ender chest that already contain the same item.\n\nG: stow (hold to preview first) · U: undo · R: restock hotbar · K in your inventory: lock a slot. Chest screens get a Stow here button. Type /stowaway help in chat for more.\n\nInstall on the server too for multiplayer.",
 	"authors": [
 		"marso16"
 	],

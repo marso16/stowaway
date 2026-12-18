@@ -15,6 +15,11 @@ repositories {
 		name = 'TerraformersMC'
 		url = 'https://maven.terraformersmc.com/releases/'
 	}
+	// Common Protection API: lets claim/protection mods that support it block stowing into protected chests
+	maven {
+		name = 'Nucleoid'
+		url = 'https://maven.nucleoid.xyz/'
+	}
 }
 
 dependencies {
@@ -24,6 +29,10 @@ dependencies {
 
 	// Compile against Mod Menu's API only; it is NOT required at runtime.
 	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	// Small MIT library, bundled inside our jar (players don't install anything extra).
+	implementation "eu.pb4:common-protection-api:${project.common_protection_version}"
+	include "eu.pb4:common-protection-api:${project.common_protection_version}"
 }
 
 processResources {

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -38,7 +39,20 @@ public final class StowawayConfigScreen extends Screen {
 		toggle("Chests", config.chests, v -> config.chests = v);
 		toggle("Barrels", config.barrels, v -> config.barrels = v);
 		toggle("Shulker boxes", config.shulkerBoxes, v -> config.shulkerBoxes = v);
+		toggle("Ender chest", config.enderChest, v -> config.enderChest = v);
+		toggle("Similar items", config.similarItems, v -> config.similarItems = v,
+				"Also stow into containers with similar items: any log with logs, any ore with ores, enchanted books together...");
+		toggle("Preview on hold", config.previewOnHold, v -> config.previewOnHold = v,
+				"Hold the stow key to outline the containers first, release to stow. Sneak while releasing to cancel.");
+		toggle("Stow here button", config.stowHereButton, v -> config.stowHereButton = v,
+				"A button next to chest, barrel and shulker box screens");
 		toggle("Particle trails", config.particles, v -> config.particles = v);
+		add(Button.builder(lockedLabel(), b -> {
+			config.lockedSlots.clear();
+			b.setMessage(lockedLabel());
+		}).size(BUTTON_WIDTH, BUTTON_HEIGHT)
+				.tooltip(Component.literal("Lock a slot: open your inventory, point at the slot, press the lock key (K)"))
+				.build());
 
 		int rows = (index + 1) / 2;
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
@@ -56,8 +70,19 @@ public final class StowawayConfigScreen extends Screen {
 	}
 
 	private void toggle(String label, boolean value, Consumer<Boolean> setter) {
-		add(CycleButton.onOffBuilder(value)
-				.create(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT, Component.literal(label), (b, v) -> setter.accept(v)));
+		toggle(label, value, setter, null);
+	}
+
+	private void toggle(String label, boolean value, Consumer<Boolean> setter, String tooltip) {
+		CycleButton<Boolean> button = CycleButton.onOffBuilder(value)
+				.create(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT, Component.literal(label), (b, v) -> setter.accept(v));
+		if (tooltip != null) button.setTooltip(Tooltip.create(Component.literal(tooltip)));
+		add(button);
+	}
+
+	private Component lockedLabel() {
+		int n = config.lockedSlots.size();
+		return Component.literal(n == 0 ? "No locked slots" : "Unlock all " + n + " slot" + (n == 1 ? "" : "s"));
 	}
 
 	@Override

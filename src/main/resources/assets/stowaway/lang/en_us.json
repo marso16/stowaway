@@ -1,4 +1,7 @@
 {
 	"key.category.stowaway.main": "Stowaway",
-	"key.stowaway.stow": "Stow items into nearby chests"
+	"key.stowaway.stow": "Stow (hold to preview)",
+	"key.stowaway.undo": "Undo last stow",
+	"key.stowaway.restock": "Restock hotbar from chests",
+	"key.stowaway.lock": "Lock/unlock slot (in inventory)"
 }
