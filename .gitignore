@@ -19,3 +19,4 @@ replay_*.log
 *.hprof
 *.jfr
 screenshots
+tools

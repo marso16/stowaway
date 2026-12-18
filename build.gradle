@@ -16,9 +16,17 @@ repositories {
 		url = 'https://maven.terraformersmc.com/releases/'
 	}
 	// Common Protection API: lets claim/protection mods that support it block stowing into protected chests
-	maven {
-		name = 'Nucleoid'
-		url = 'https://maven.nucleoid.xyz/'
+	// exclusiveContent: eu.pb4 is only looked up here, so a hiccup on another repository can't break the build.
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Nucleoid'
+				url = 'https://maven.nucleoid.xyz/'
+			}
+		}
+		filter {
+			includeGroup 'eu.pb4'
+		}
 	}
 }
 
